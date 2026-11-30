@@ -20,17 +20,34 @@ const LINE =
 // (not UTF-16 units) so the check matches the gate's notion of
 // "characters" for any future text.
 const MAX_LINE_CHARS = 140;
+
+// Validate the entry line against the gate and report every problem
+// found, so a bad line fails loudly instead of silently.
+function validateLine(line: string): string[] {
+  const problems: string[] = [];
+  const chars = [...line].length;
+  if (chars < 1 || chars > MAX_LINE_CHARS) {
+    problems.push(`length ${chars} outside 1-${MAX_LINE_CHARS}`);
+  }
+  if (line.includes("\n")) {
+    problems.push("must be a single line");
+  }
+  if (line.trim().length === 0) {
+    problems.push("must not be blank");
+  }
+  return problems;
+}
+
 const LINE_CHARS = [...LINE].length;
-if (
-  LINE_CHARS < 1 ||
-  LINE_CHARS > MAX_LINE_CHARS ||
-  LINE.includes("\n") ||
-  LINE.trim().length === 0
-) {
+const problems = validateLine(LINE);
+if (problems.length > 0) {
   throw new Error(
-    `entry line must be one non-blank line of 1-${MAX_LINE_CHARS} characters, got ${LINE_CHARS}`,
+    `entry line must be one non-blank line of 1-${MAX_LINE_CHARS} characters, got ${LINE_CHARS}: ${problems.join("; ")}`,
   );
 }
 
+// Write the validated line to the entry path, creating the output
+// directory first. No trailing newline: the gate counts the line
+// itself, and a newline would add a byte the judge never asked for.
 mkdirSync("/output", { recursive: true });
 writeFileSync("/output/entry.txt", LINE, "utf8");
